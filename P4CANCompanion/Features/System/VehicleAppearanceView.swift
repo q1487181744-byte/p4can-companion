@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 系统 → 车辆外观：指定状态页显示的车型、版本、车漆与轮毂，预览三个视角。
 struct VehicleAppearanceView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @AppStorage(VehicleAppearanceKeys.generation) private var generationID = ""
     @AppStorage(VehicleAppearanceKeys.trim) private var trimCode = ""
     @AppStorage(VehicleAppearanceKeys.paint) private var paintCode = ""

@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Combine
 import Security
 
 /// 一台 TSL9 设备的会话：连接、密码验证、读模块信息与车辆状态。
@@ -7,8 +7,7 @@ import Security
 /// 只做**只读**：`A0` 信息、`B0` 车辆状态。门锁 / 座椅等写动作留到下一步，
 /// 每次都要独立确认，失败即停、不重试。
 @MainActor
-@Observable
-final class TSL9Device {
+final class TSL9Device: ObservableObject {
     enum Auth: Equatable {
         case unknown        // 还没试过
         case required       // 设备要密码
@@ -18,17 +17,17 @@ final class TSL9Device {
 
     let ble = TSL9BLE()
 
-    private(set) var auth: Auth = .unknown
-    private(set) var info: TSL9ModuleInfo?
-    private(set) var status: TSL9VehicleStatus?
-    private(set) var lastError: String?
-    private(set) var lastFrameAt: Date?
+    @Published private(set) var auth: Auth = .unknown
+    @Published private(set) var info: TSL9ModuleInfo?
+    @Published private(set) var status: TSL9VehicleStatus?
+    @Published private(set) var lastError: String?
+    @Published private(set) var lastFrameAt: Date?
     /// 最近的收发统计，便于判断“连上了但没数据”。
-    private(set) var rxFrames = 0
+    @Published private(set) var rxFrames = 0
 
     var link: TSL9BLE.Link { ble.link }
     /// 调试用的虚拟数据：界面要据此标成「模拟」，不能冒充实时。
-    private(set) var isVirtual = false
+    @Published private(set) var isVirtual = false
     var found: [TSL9BLE.Found] { ble.found }
     var isReady: Bool { ble.link.isReady }
     /// 有密码且已通过，才允许读车辆状态。

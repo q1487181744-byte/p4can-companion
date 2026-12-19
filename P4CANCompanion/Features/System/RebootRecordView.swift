@@ -6,7 +6,7 @@ import SwiftUI
 ///   `more == true` 时用 `?before=<before>` 继续往前翻页（固件网页最多再翻 3 页）。
 /// - `GET / POST /api/system/boot-diagnostics[?enabled=0|1]` → `{enabled, samples}`，开关下次上电生效。
 struct RebootRecordView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var record: [String: P4JSON]?
     @State private var samples: [[String: P4JSON]] = []
     @State private var warning: String?
@@ -194,7 +194,7 @@ private struct RebootExport: Identifiable {
 
 /// 系统页一行：模块总开关（P 挡停用 / 恢复车控，蓝牙与诊断仍可用）。
 struct ModuleSwitchRow: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var enabled: Bool?
     @State private var busy = false
     @State private var confirming = false

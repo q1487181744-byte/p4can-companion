@@ -30,7 +30,7 @@ func feifanSet(_ environment: AppEnvironment, id: String, on: Bool) async -> Boo
 // MARK: - 座椅调节 / 记忆
 
 struct SeatControlView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var side: Side = .passenger
     @State private var holding: Axis?
     @State private var busy = false
@@ -252,7 +252,7 @@ struct SeatControlView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("座椅调节", "Seat Control"))
@@ -441,7 +441,7 @@ struct SeatControlView: View {
 // MARK: - 无限距离召唤
 
 struct UnlimitedSummonView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
     @State private var confirming = false
 

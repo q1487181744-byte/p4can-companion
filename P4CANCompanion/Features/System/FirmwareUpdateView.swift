@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 ///
 /// 只接受「应用升级版」`.ino.bin`；`.ino.merged.bin` 是串口全量镜像，不能用于 OTA。
 struct FirmwareUpdateView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var pickedURL: URL?
     @State private var showsImporter = false
     @State private var confirmsUpload = false
@@ -162,7 +162,7 @@ struct FirmwareUpdateView: View {
             #endif
         }
         .refreshable { await environment.refreshOnce() }
-        .onChange(of: environment.otaUploadPhase) { _, phase in
+        .onChange(of: environment.otaUploadPhase) { phase in
             guard phase == .done, let url = pickedURL, !pickedSHA.isEmpty else { return }
             let record = FirmwarePackage(
                 name: url.lastPathComponent,

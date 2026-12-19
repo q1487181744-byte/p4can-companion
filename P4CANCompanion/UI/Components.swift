@@ -342,7 +342,7 @@ struct SkeletonRows: View {
 /// 出现时是「材质化」而不是纯淡入（缩放 + 透明度同时进行）；
 /// 打开「降低透明度」时退回实色底，「增强对比度」时补一圈描边保证可读。
 struct ToastOverlay: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

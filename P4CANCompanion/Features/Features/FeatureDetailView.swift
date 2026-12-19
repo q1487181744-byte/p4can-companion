@@ -5,7 +5,7 @@ import SwiftUI
 /// 与固件契约：所有写操作是 `POST path?key=value`；部分接口要求同时提交兄弟参数，
 /// 由 `FeatureControl.Kind` 的 `extra` 声明，值取自当前 stats。
 struct FeatureDetailView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     let module: FeatureModule
 
@@ -185,7 +185,7 @@ struct FeatureDetailView: View {
         .labelStyle(.p4Row)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
-        .contentMargins(.top, Theme.spacing(0.5), for: .scrollContent)
+        .p4ContentMargins(.top, Theme.spacing(0.5))
         .navigationDestination(isPresented: $showsAdvanced) { NagAdvancedView() }
         .navigationDestination(isPresented: $showsResearchLabels) { ResearchLabelsView() }
         .navigationDestination(isPresented: $showsHeadlightStrobe) { HeadlightStrobeView() }

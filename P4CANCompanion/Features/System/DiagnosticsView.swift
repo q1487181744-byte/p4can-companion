@@ -5,7 +5,7 @@ import SwiftUI
 /// 只展示设备真实上报的字段；缺失就显示「—」，不补默认值。
 /// 恢复动作与网页一致：重置统计、硬重初始化三路 CAN、导出启动抓包。
 struct DiagnosticsView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     /// 与首页 / 数据浏览共用同一份 system stats。
     private var stats: P4JSON? { environment.endpointValue(P4Route.systemStats) }

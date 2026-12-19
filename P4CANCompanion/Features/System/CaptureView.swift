@@ -7,7 +7,7 @@ import SwiftUI
 /// - `frames?limit=30` → 最近 N 行 `{seq, ms, bus, id, dlc, hex}`
 /// - `export.csv` → 整段环形缓冲（PSRAM 下最多 16384 行）
 struct CaptureView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var buses: Set<String> = ["A", "B", "C"]
     @State private var idFilter = ""
     @State private var busy = false

@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Combine
 
 /// 全局应用状态：设备连接、分组快照轮询、命令执行与结果提示。
 ///
@@ -13,8 +13,7 @@ import Observation
 /// 使用 Observation 按属性追踪：视图只在自己读到的属性变化时重绘。
 /// 轮询每拍都会回写的字段经 `setIfChanged` 赋值，值相同不发通知，避免滚动时整页重算。
 @MainActor
-@Observable
-final class AppEnvironment {
+final class AppEnvironment: ObservableObject {
     /// TSL9 蓝牙模块会话（只读）。与 HTTP 设备互不影响。
     let tsl9 = TSL9Device()
 
@@ -28,11 +27,11 @@ final class AppEnvironment {
 
     // MARK: - 连接状态
 
-    private(set) var phase: Phase = .idle
-    private(set) var lastUpdated: Date?
-    private(set) var host: String
-    private(set) var isBusy = false
-    private(set) var otaUploading = false
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var lastUpdated: Date?
+    @Published private(set) var host: String
+    @Published private(set) var isBusy = false
+    @Published private(set) var otaUploading = false
     /// OTA 上传阶段：上传 → 等待设备重启确认 → 完成 / 失败。
     enum OTAUploadPhase: Equatable {
         case idle
@@ -41,18 +40,18 @@ final class AppEnvironment {
         case done
         case failed
     }
-    private(set) var otaUploadPhase: OTAUploadPhase = .idle
+    @Published private(set) var otaUploadPhase: OTAUploadPhase = .idle
     /// 已发送 / 总字节（UI 进度条）。
-    private(set) var otaUploadSent = 0
-    private(set) var otaUploadTotal = 0
-    var toast: P4Toast?
+    @Published private(set) var otaUploadSent = 0
+    @Published private(set) var otaUploadTotal = 0
+    @Published var toast: P4Toast?
 
     // MARK: - 离线缓存
 
     /// 当前展示的是否为磁盘缓存（连不上设备时读上一次成功的数据）。
-    private(set) var isShowingCachedData = false
+    @Published private(set) var isShowingCachedData = false
     /// 缓存写入时间（用于界面上的「数据时间」）。
-    private(set) var cachedAt: Date?
+    @Published private(set) var cachedAt: Date?
 
     /// 是否有任何可渲染的数据（实时或缓存），用于决定首页显示真实内容还是「等待设备」。
     var hasRenderableData: Bool {
@@ -64,84 +63,84 @@ final class AppEnvironment {
     // MARK: - 快照分组（网页同源）
 
     /// `snapshot?groups=home-fast` 的 `fast` 对象
-    private(set) var fastGroups: [String: P4JSON] = [:]
+    @Published private(set) var fastGroups: [String: P4JSON] = [:]
     /// 附带 `&slow=1` 时的 `slow` 对象
-    private(set) var slowGroups: [String: P4JSON] = [:]
+    @Published private(set) var slowGroups: [String: P4JSON] = [:]
 
     // MARK: - 慢变端点
 
-    private(set) var profileStatus: P4JSON?
-    private(set) var featuresStatus: P4JSON?
-    private(set) var wifiStatus: P4JSON?
-    private(set) var otaStatus: P4JSON?
-    private(set) var systemStats: P4JSON?
-    private(set) var s3xyStats: P4JSON?
-    private(set) var dasStats: P4JSON?
+    @Published private(set) var profileStatus: P4JSON?
+    @Published private(set) var featuresStatus: P4JSON?
+    @Published private(set) var wifiStatus: P4JSON?
+    @Published private(set) var otaStatus: P4JSON?
+    @Published private(set) var systemStats: P4JSON?
+    @Published private(set) var s3xyStats: P4JSON?
+    @Published private(set) var dasStats: P4JSON?
     /// 完整 NAG 配置（含 enabled / method / mode），用于首页快捷开关。
-    private(set) var nagConfig: P4JSON?
+    @Published private(set) var nagConfig: P4JSON?
     /// 固件是否提供前后爆闪接口（v3.35.2 官方固件已移除这两个端点）。
     /// nil = 尚未探测或离线不确定；false 时功能列表隐藏两个灯光入口。
-    private(set) var strobeSupported: Bool?
+    @Published private(set) var strobeSupported: Bool?
     /// 固件是否带 v3.35.2 新功能（预热 / FSD / Service Mode / SmartShift / R79 时序）。
     /// nil = 尚未探测；只有确认存在时才展示这些入口，避免在 v3.29.3 上留下死模块。
-    private(set) var newFeaturesSupported: Bool?
+    @Published private(set) var newFeaturesSupported: Bool?
     /// 固件是否带 v3.35.3 的 Lighting Features（AP 强制远光 / 动态刹车灯）。
-    private(set) var lightingSupported: Bool?
+    @Published private(set) var lightingSupported: Bool?
     /// 固件是否是 baicyber/P4can-No-Reboot 分支（带 `/api/feifan/*`）。
     /// 这一系的 TLSSC 免重启开关在 `/api/feifan/config?id=eapNr`，不在 service-mode 下。
-    private(set) var feifanSupported: Bool?
+    @Published private(set) var feifanSupported: Bool?
     /// 单个接口是否存在。以前用预热接口代表整组 v3.35.2 功能，但 baicyber v3.29.3 分支
     /// 有预热、SmartShift、CAN GPIO，却没有 FSD、R79 计时和维护模式：整组判定会留下点进去全是 404 的入口。
-    private(set) var smartShiftSupported: Bool?
-    private(set) var fsdSupported: Bool?
-    private(set) var r79TimingSupported: Bool?
-    private(set) var serviceModeSupported: Bool?
+    @Published private(set) var smartShiftSupported: Bool?
+    @Published private(set) var fsdSupported: Bool?
+    @Published private(set) var r79TimingSupported: Bool?
+    @Published private(set) var serviceModeSupported: Bool?
     /// 板子芯片温度接口是否存在；nil = 未探测。
-    private(set) var chipTempSupported: Bool?
+    @Published private(set) var chipTempSupported: Bool?
     /// baicyber：Wi-Fi 中继 / 电源接口、独立抓包接口是否存在。
-    private(set) var wifiUplinkSupported: Bool?
+    @Published private(set) var wifiUplinkSupported: Bool?
     /// 连接密码状态（baicyber lockfix1 起）。nil = 固件没有这套接口。
-    private(set) var accessStatus: P4AccessStatus?
-    private(set) var accessSupported: Bool?
+    @Published private(set) var accessStatus: P4AccessStatus?
+    @Published private(set) var accessSupported: Bool?
     /// 胎压接口能解码（tpms2 起）。false = 旧固件固定 503。
-    private(set) var gaugeSupported: Bool?
+    @Published private(set) var gaugeSupported: Bool?
     /// 需要用户输入连接密码：自动续会话失败后置 true，根视图据此弹登录。
-    var needsAccessLogin = false
+    @Published var needsAccessLogin = false
     /// 正在续会话：避免多个 401 同时触发多次登录。
     private var accessResuming = false
     /// baicyber lockfix1：模块总开关、重启记录、实验功能接口是否存在。
-    private(set) var moduleSwitchSupported: Bool?
-    private(set) var rebootRecordSupported: Bool?
-    private(set) var doorHazardSupported: Bool?
-    private(set) var beltMuteSupported: Bool?
-    private(set) var fsdHideSupported: Bool?
-    private(set) var wheelHeatSupported: Bool?
-    private(set) var captureSupported: Bool?
+    @Published private(set) var moduleSwitchSupported: Bool?
+    @Published private(set) var rebootRecordSupported: Bool?
+    @Published private(set) var doorHazardSupported: Bool?
+    @Published private(set) var beltMuteSupported: Bool?
+    @Published private(set) var fsdHideSupported: Bool?
+    @Published private(set) var wheelHeatSupported: Bool?
+    @Published private(set) var captureSupported: Bool?
     /// 最近一次读到的芯片温度（°C）。固件回 `seen=false`（传感器没起来）时为 nil。
-    private(set) var chipTempC: Double?
+    @Published private(set) var chipTempC: Double?
     /// 固件是否带 v3.35.6 功能（Developer Test / 召唤版本）。
-    private(set) var v356Supported: Bool?
+    @Published private(set) var v356Supported: Bool?
     /// 固件是否支持网页语言切换（3.35.5 起；3.35.8 仍保留，独立探测）。
-    private(set) var dashboardLanguageSupported: Bool?
+    @Published private(set) var dashboardLanguageSupported: Bool?
     /// 当前设备家族（P4-CAN / T2CAN）；由 system/stats 的字段结构判断。
-    private(set) var deviceFamily: DeviceFamily = .unknown
+    @Published private(set) var deviceFamily: DeviceFamily = .unknown
     /// 设备显示名，用于界面上的「重启 P4-CAN / T2CAN」等文案。
     var deviceName: String { deviceFamily.displayName }
     /// 各能力探测接口上次得到明确结果的时间，见 `probeCapability`。
-    @ObservationIgnored private var lastProbeAt: [String: Date] = [:]
+    private var lastProbeAt: [String: Date] = [:]
 
     /// 三路 CAN 总线（CAN 1 BODY / CAN 2 CHASSIS / CAN 3 PARTY）。
-    private(set) var canBuses: [CanBusSnapshot] = []
+    @Published private(set) var canBuses: [CanBusSnapshot] = []
     /// 全部字段扁平合并（供通用键值展示与搜索）。
-    private(set) var mergedStats: [String: P4JSON] = [:]
+    @Published private(set) var mergedStats: [String: P4JSON] = [:]
     /// 扭矩趋势采样（Swift Charts 使用，180 s 时间窗，最多 1 s 一点）。
-    private(set) var trendSamples: [TrendSample] = []
+    @Published private(set) var trendSamples: [TrendSample] = []
     /// 是否开启锁屏 / 灵动岛实时活动（持久化）。
-    private(set) var liveActivityEnabled = false
+    @Published private(set) var liveActivityEnabled = false
     /// 蓝牙标签是否显示：与网页一致，由固件 S3XY 功能闸门决定（功能页的 S3XY 开关）。
     /// 「蓝牙」标签是否显示：与 BLE 总开关解耦。
     /// 开关关闭只影响连接，不应把唯一的重开入口一起删掉。
-    private(set) var showsS3XYTab = UserDefaults.standard.bool(forKey: "p4can.tab.s3xy")
+    @Published private(set) var showsS3XYTab = UserDefaults.standard.bool(forKey: "p4can.tab.s3xy")
 
     var isS3XYEnabled: Bool {
         #if DEBUG
@@ -152,18 +151,18 @@ final class AppEnvironment {
         return featuresStatus?["s3xy"]?.boolValue ?? false
     }
     /// 根控制器注入：标签显隐变化时重建标签栏（避免 Combine 跨隔离域捕获）。
-    @ObservationIgnored var onBluetoothTabVisibilityChange: (@MainActor () -> Void)?
+    var onBluetoothTabVisibilityChange: (@MainActor () -> Void)?
     /// 语言变化时刷新标签栏标题等 VC 级文案。
-    @ObservationIgnored var onLanguageChange: (@MainActor () -> Void)?
+    var onLanguageChange: (@MainActor () -> Void)?
     /// 语言（持久化；system = 跟随系统）
-    private(set) var language: AppLanguage = .system
+    @Published private(set) var language: AppLanguage = .system
     /// 界面外观（持久化；与网页 Settings → Appearance 一致）
-    private(set) var appearance: AppAppearance = .system
+    @Published private(set) var appearance: AppAppearance = .system
     /// 主页刷新间隔（毫秒，250 / 500 / 1000；与网页 Settings → Data Refresh Interval 一致）
-    private(set) var pollIntervalMs: Int = 500
+    @Published private(set) var pollIntervalMs: Int = 500
     /// 根窗口注入：外观变化时同步 overrideUserInterfaceStyle（含 UIKit 侧页面）。
-    @ObservationIgnored var onAppearanceChange: (@MainActor () -> Void)?
-    @ObservationIgnored private var lastS3XYVisible = false
+    var onAppearanceChange: (@MainActor () -> Void)?
+    private var lastS3XYVisible = false
 
     private static let appearanceDefaultsKey = "p4can.appearance"
     private static let pollIntervalDefaultsKey = "p4can.poll.ms"
@@ -177,11 +176,11 @@ final class AppEnvironment {
 
     // MARK: - 数据浏览
 
-    private(set) var endpointPayloads: [String: P4JSON] = [:]
+    @Published private(set) var endpointPayloads: [String: P4JSON] = [:]
     /// 「全部数据」批量扫描的失败原因；页面轮询的失败记在各自的端点槽位里。
-    private(set) var endpointErrors: [String: String] = [:]
-    private(set) var endpointsUpdatedAt: Date?
-    private(set) var isScanningEndpoints = false
+    @Published private(set) var endpointErrors: [String: String] = [:]
+    @Published private(set) var endpointsUpdatedAt: Date?
+    @Published private(set) var isScanningEndpoints = false
 
     // MARK: - 端点级共享快照
 
@@ -190,11 +189,10 @@ final class AppEnvironment {
     /// 页面只在自己读取的端点变化时重绘；详情页每 0.5–1 s 轮询自己的端点时，
     /// 不会牵连蓝牙页、诊断页等读取其它端点的页面。
     @MainActor
-    @Observable
-    final class EndpointSlot {
-        fileprivate(set) var value: P4JSON?
-        fileprivate(set) var fetchedAt: Date?
-        fileprivate(set) var error: String?
+    final class EndpointSlot: ObservableObject {
+        @Published fileprivate(set) var value: P4JSON?
+        @Published fileprivate(set) var fetchedAt: Date?
+        @Published fileprivate(set) var error: String?
 
         fileprivate func clear() {
             value = nil
@@ -208,14 +206,18 @@ final class AppEnvironment {
     /// 以前详情页、灯光两页、功能列表各自持有 `stats` 并各自轮询同一端点，
     /// 同一份数据有多个真相源：A 页写入成功后 B 页要等下一拍，离线时各页新旧不一。
     /// 现在统一走这里，页面只读，不再自己存。
-    @ObservationIgnored private var endpointSlots: [String: EndpointSlot] = [:]
+    private var endpointSlots: [String: EndpointSlot] = [:]
     /// 同一路径正在请求中：并发调用复用这次请求，避免多页同时挂载时重复打设备。
-    @ObservationIgnored private var endpointInFlight: Set<String> = []
+    private var endpointInFlight: Set<String> = []
 
     private func endpointSlot(_ path: String) -> EndpointSlot {
         if let slot = endpointSlots[path] { return slot }
         let slot = EndpointSlot()
         endpointSlots[path] = slot
+        // 子对象变化转发到本对象，读取 endpointValue 等方法的页面才会重绘。
+        slot.objectWillChange.sink { [weak self] _ in
+            Task { @MainActor [weak self] in self?.objectWillChange.send() }
+        }.store(in: &cancellables)
         return slot
     }
 
@@ -313,32 +315,32 @@ final class AppEnvironment {
 
     /// 离线时放慢重试；在线间隔由用户设置（默认 500 ms，与网页一致）。
     private var onlineInterval: Duration { .milliseconds(pollIntervalMs) }
-    @ObservationIgnored private var offlineInterval: Duration = .seconds(5)
+    private var offlineInterval: Duration = .seconds(5)
 
     private static let hostDefaultsKey = "p4can.device.host"
     private static let liveActivityDefaultsKey = "p4can.liveactivity.enabled"
     private static let liveActivityCarDefaultsKey = "p4can.liveactivity.car"
-    private(set) var liveActivityShowsCar = UserDefaults.standard.object(forKey: AppEnvironment.liveActivityCarDefaultsKey) as? Bool ?? true
-    @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @Published private(set) var liveActivityShowsCar = UserDefaults.standard.object(forKey: AppEnvironment.liveActivityCarDefaultsKey) as? Bool ?? true
+    private var pollTask: Task<Void, Never>?
     private var client: P4APIClient
-    @ObservationIgnored private var tick = 0
-    @ObservationIgnored private var isRefreshing = false
-    @ObservationIgnored private var lastLiveActivityAttempt: Date?
+    private var tick = 0
+    private var isRefreshing = false
+    private var lastLiveActivityAttempt: Date?
     /// 连续离线起点：超过 1 分钟就结束实时活动，避免锁屏长期显示旧状态。
-    @ObservationIgnored private var liveActivityOfflineSince: Date?
+    private var liveActivityOfflineSince: Date?
     /// 上次推送给实时活动的状态：相同则不再调用 `Activity.update`。
-    @ObservationIgnored private var lastLiveActivityState: CanActivityAttributes.ContentState?
+    private var lastLiveActivityState: CanActivityAttributes.ContentState?
     /// 上次计算收帧速率时的各总线收帧计数与时间。
-    @ObservationIgnored private var lastRxSample: (at: Date, counts: [Int: Int64])?
-    @ObservationIgnored private var lastRxRates: [Int: Int] = [:]
+    private var lastRxSample: (at: Date, counts: [Int: Int64])?
+    private var lastRxRates: [Int: Int] = [:]
     /// 上次真正推送给实时活动的时间（数值类字段节流用）。
-    @ObservationIgnored private var lastLiveActivityPushAt: Date?
+    private var lastLiveActivityPushAt: Date?
     /// 上次写缓存的时间（节流用）。
-    @ObservationIgnored private var lastCacheWriteAt: Date?
+    private var lastCacheWriteAt: Date?
     /// 上次写入包含的端点数量（新端点出现时立刻补写）。
-    @ObservationIgnored private var lastCachedEntryCount = 0
+    private var lastCachedEntryCount = 0
     /// >0 时暂停后台轮询（OTA 上传/等待重启期间），避免和单线程的固件 WebServer 抢连接。
-    private var exclusiveOperationDepth = 0
+    @Published private var exclusiveOperationDepth = 0
 
     /// 当前可缓存的端点数量。
     private var cacheEntryCount: Int {
@@ -414,7 +416,15 @@ final class AppEnvironment {
         #endif
         let savedPoll = UserDefaults.standard.integer(forKey: Self.pollIntervalDefaultsKey)
         self.pollIntervalMs = Self.pollIntervalOptions.contains(savedPoll) ? savedPoll : 500
+        // iOS 16：没有 @Observable 的属性级追踪。TSL9Device 仍是独立对象，把它的变化转发给本对象，
+        // 让读取 environment.tsl9 的页面照样刷新。
+        tsl9.objectWillChange.sink { [weak self] _ in
+            Task { @MainActor [weak self] in self?.objectWillChange.send() }
+        }.store(in: &cancellables)
     }
+
+    /// 内部转发用：EndpointSlot 等子对象变化时统一触发本对象的 objectWillChange。
+    private var cancellables = Set<AnyCancellable>()
 
     var api: P4APIClient { client }
 
@@ -840,9 +850,9 @@ final class AppEnvironment {
     /// 追加扭矩采样：按 180 s 时间窗（与「近 3 分钟」文案一致），最多 1 s 一点。
     /// 原来按 120 点裁剪，500 ms 档实际只有 1 分钟；250 ms 档点数又会翻倍。
     /// 健康度历史（当前设备）：详情页的趋势图用。
-    private(set) var batteryHealthHistory: [BatteryHealthPoint] = []
-    @ObservationIgnored private var batteryHistoryHost: String?
-    @ObservationIgnored private var lastBatteryHistoryCheck: Date?
+    @Published private(set) var batteryHealthHistory: [BatteryHealthPoint] = []
+    private var batteryHistoryHost: String?
+    private var lastBatteryHistoryCheck: Date?
 
     /// 健康度有效时每分钟最多写一次本机历史（每天一个点）。缓存数据不写。
     private func recordBatteryHealthIfDue() {
@@ -1030,7 +1040,7 @@ final class AppEnvironment {
     }
 
     /// App 是否在后台（由 SceneDelegate 维护）。
-    @ObservationIgnored private(set) var isInBackground = false
+    @Published private(set) var isInBackground = false
 
     /// 进入后台：开着实时活动就保活继续轮询；没开就停轮询。
     func enterBackground() {

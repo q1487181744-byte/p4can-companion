@@ -8,7 +8,7 @@ import SwiftUI
 /// 数据来自固件 `GET /api/battery/stats`（P4 与 T2CAN 同一接口）。数值无效时固件返回 null，
 /// 这里显示「—」；健康度算不出来时直接说明原因（等待出厂容量 / 数据过期 / 字段矛盾等）。
 struct BatteryDetailView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     private var stats: [String: P4JSON] {
         environment.endpointValue(P4Route.batteryStats)?.objectValue ?? [:]
@@ -40,10 +40,10 @@ struct BatteryDetailView: View {
             .padding(.horizontal, Theme.spacing(2))
             .padding(.top, Theme.spacing(1))
             .padding(.bottom, Theme.spacing(2))
-            .containerRelativeFrame(.horizontal) { length, _ in min(length, Theme.Layout.contentMaxWidth) }
+            .p4ContentWidthCap(Theme.Layout.contentMaxWidth)
         }
         // 底部留出浮动标签栏的高度，最后一段说明不被遮住。
-        .contentMargins(.bottom, 96, for: .scrollContent)
+        .p4ContentMargins(.bottom, 96)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("电池健康度", "Battery health"))
         .navigationBarTitleDisplayMode(.inline)

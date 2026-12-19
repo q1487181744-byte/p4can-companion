@@ -11,7 +11,7 @@ import SwiftUI
 /// - `stop`：立即中断并恢复；
 /// - `stats`：active / state / flashesDone / flashesTotal / elapsedMs / totalMs / mode / blockReason。
 struct HeadlightStrobeView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     /// 结束方式（App 侧语义，落盘时映射为固件的 `stopMode` + `durationMs`）。
     private enum Ending: Int, CaseIterable, Identifiable {
@@ -446,7 +446,7 @@ struct HeadlightStrobeView: View {
         .listStyle(.insetGrouped)
         .p4ListStyle()
         // 自定义标签栏浮在底部：给最后两行留出空间，避免按钮贴着/压到栏上。
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         #if DEBUG
         // 本地联调：SIMCTL_CHILD_P4CAN_SCROLL_TO=params 启动后直接滚到参数区
         .task {
@@ -470,8 +470,8 @@ struct HeadlightStrobeView: View {
         }
         #endif
         .onAppear { syncCommitPhase() }
-        .onChange(of: canTrigger) { _, _ in syncCommitPhase() }
-        .onChange(of: commitPhase) { _, _ in syncCommitPhase() }
+        .onChange(of: canTrigger) { _ in syncCommitPhase() }
+        .onChange(of: commitPhase) { _ in syncCommitPhase() }
         .confirmationDialog(
             L10n.t("开始远光灯爆闪？", "Start high-beam strobe?"),
             isPresented: $confirms,

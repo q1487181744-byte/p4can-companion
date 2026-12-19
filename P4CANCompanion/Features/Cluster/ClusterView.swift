@@ -13,7 +13,7 @@ import UIKit
 ///
 /// 不显示转速：电驱车单速比，转速与车速一一对应，没有额外信息。
 struct ClusterView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     @AppStorage("p4can.cluster.mode") private var modeRaw = ClusterSourceMode.automatic.rawValue
     @AppStorage("p4can.cluster.keepAwake") private var keepAwake = true
@@ -121,7 +121,7 @@ struct ClusterView: View {
             UIApplication.shared.isIdleTimerDisabled = keepAwake
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-        .onChange(of: keepAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
+        .onChange(of: keepAwake) { on in UIApplication.shared.isIdleTimerDisabled = on }
         .task(id: modeRaw) { await loop() }
     }
 
@@ -306,7 +306,7 @@ enum ClusterPresenter {
             .flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController else { return }
         var top = root
         while let next = top.presentedViewController { top = next }
-        let host = ClusterHostingController(rootView: AnyView(ClusterView().environment(environment)))
+        let host = ClusterHostingController(rootView: AnyView(ClusterView().environmentObject(environment)))
         host.modalPresentationStyle = .fullScreen
         top.present(host, animated: true)
     }

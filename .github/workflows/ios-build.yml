@@ -1,0 +1,49 @@
+name: iOS Build Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ios16-compat]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun simctl list runtimes || true
+
+      - name: Build for iOS Simulator (no signing)
+        run: |
+          set -o pipefail
+          mkdir -p build/ci
+          xcodebuild \
+            -project P4CANCompanion.xcodeproj \
+            -scheme P4CANCompanion \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ci/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build/ci/build.log
+
+      - name: Inspect product minimum OS and linked libraries
+        if: always()
+        run: |
+          APP=$(find build/ci/DerivedData/Build/Products -name "P4CANCompanion.app" -type d | head -1)
+          echo "APP=$APP"
+          if [ -n "$APP" ]; then
+            /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist" || true
+            otool -l "$APP/P4CANCompanion" | grep -A4 -E "LC_BUILD_VERSION|LC_VERSION_MIN" || true
+            otool -L "$APP/P4CANCompanion" | grep -i observation || echo "no Observation linkage"
+          fi
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build/ci/build.log

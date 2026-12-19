@@ -5,7 +5,7 @@ import SwiftUI
 /// 内容与 `build/firmware-build/刷机与验证.md`、`开发说明-爆闪.md` 对齐；
 /// 固件版本号来自 `system/stats.fwVersion`，能对上就在标题上打勾。
 struct FirmwareChangelogView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     /// 一条变更：版本 + 主题 + 日期 + 要点。
     private struct Entry: Identifiable {

@@ -42,7 +42,7 @@ private func fwNumber(_ value: P4JSON?, _ digits: Int = 1) -> String {
 // MARK: - 电池预热
 
 struct PreheatView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var stats: P4JSON? { environment.endpointValue(P4Route.preheatStats) }
@@ -228,7 +228,7 @@ struct PreheatView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("电池预热", "Battery Preheat"))
@@ -375,7 +375,7 @@ private struct TemperatureScale: View {
 // MARK: - FSD 注入
 
 struct FSDInjectionView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var stats: P4JSON? { environment.endpointValue(P4Route.fsdStats) }
@@ -415,7 +415,7 @@ struct FSDInjectionView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("FSD 注入", "FSD Injection"))
@@ -462,7 +462,7 @@ struct FSDInjectionView: View {
 /// T2CAN 的 FSD 在 `/api/lab/fsd/*`，写接口是 `field=enable|profile|pauseOnAp`
 /// 而不是 P4 的 `enabled/values/suspendDuringAp`，所以单独一页。
 struct T2FSDView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var stats: P4JSON? { environment.endpointValue(P4Route.fsdStats) }
@@ -525,7 +525,7 @@ struct T2FSDView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("FSD 可视化", "FSD Visualisation"))
@@ -557,7 +557,7 @@ struct T2FSDView: View {
 // MARK: - Service Mode
 
 struct ServiceModeView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
     @State private var confirmEnter = false
     @State private var intervalDraft = "150"
@@ -745,7 +745,7 @@ struct ServiceModeView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("Service Mode", "Service Mode"))
@@ -877,7 +877,7 @@ struct ServiceModeView: View {
 // MARK: - SmartShift
 
 struct SmartShiftView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
     @State private var numbers: [String: String] = [:]
     @State private var draftsLoaded = false
@@ -1042,7 +1042,7 @@ struct SmartShiftView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .confirmationDialog(L10n.t("跳过刹车确认？", "Skip brake confirmation?"),
@@ -1166,7 +1166,7 @@ struct SmartShiftView: View {
 // MARK: - R79 时序捕获
 
 struct R79TimingView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
     @State private var shareURL: URL?
     @State private var showShare = false
@@ -1246,7 +1246,7 @@ struct R79TimingView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("R79 时序捕获", "R79 Timing Capture"))
@@ -1303,7 +1303,7 @@ private struct FWActivityView: UIViewControllerRepresentable {
 // MARK: - CAN GPIO 设置
 
 struct CanGpioView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var draft: [Int] = [20, 21, 22, 23, 26, 27]
     @State private var loaded = false
     @State private var busy = false
@@ -1391,7 +1391,7 @@ struct CanGpioView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("CAN GPIO 设置", "CAN GPIO"))
@@ -1406,7 +1406,7 @@ struct CanGpioView: View {
                         "The device stops CAN, writes the pins and reboots. Verify all three buses afterwards."))
         }
         .task { await poll() }
-        .onChange(of: stats) { _, _ in loadDraftsIfNeeded() }
+        .onChange(of: stats) { _ in loadDraftsIfNeeded() }
     }
 
     private func loadDraftsIfNeeded() {
@@ -1457,7 +1457,7 @@ struct CanGpioView: View {
 // MARK: - Lighting Features（v3.35.3）
 
 struct LightingFeaturesView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
     @State private var attempted = false
 
@@ -1619,7 +1619,7 @@ struct LightingFeaturesView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("灯光功能", "Lighting Features"))
@@ -1880,7 +1880,7 @@ struct LightingFeaturesView: View {
 /// 写入走 `/api/feifan/config?id=eapNr&value=0|1`（NVS 持久化，跨上电保持）。
 /// 官方 3.35.x 的同名功能在 `/api/service-mode/eapnr`，两者字段不同，分开处理。
 struct FeifanNoRebootView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var eapNr: [String: P4JSON] {
@@ -1974,7 +1974,7 @@ struct FeifanNoRebootView: View {
 // MARK: - Developer Test（v3.35.6）
 
 struct DeveloperTestView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private let fields = [
@@ -2022,7 +2022,7 @@ struct DeveloperTestView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("Developer Test", "Developer Test"))
@@ -2058,7 +2058,7 @@ struct DeveloperTestView: View {
 // MARK: - 召唤版本标识（v3.35.6）
 
 struct SummonVersionView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var stats: P4JSON? { environment.endpointValue(P4Route.summonVersionStats) }
@@ -2099,7 +2099,7 @@ struct SummonVersionView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("召唤版本标识", "Summon Version"))
@@ -2132,7 +2132,7 @@ struct SummonVersionView: View {
 // MARK: - 网页语言（v3.35.6）
 
 struct DashboardLanguageView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var stats: P4JSON? { environment.endpointValue(P4Route.dashboardLanguage) }
@@ -2164,7 +2164,7 @@ struct DashboardLanguageView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
+        .p4ContentMargins(.bottom, 28)
         .scrollContentBackground(.hidden)
         .background(Color.p4Background.ignoresSafeArea())
         .navigationTitle(L10n.t("语言", "Language"))

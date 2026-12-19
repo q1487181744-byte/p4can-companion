@@ -8,7 +8,7 @@ import SwiftUI
 ///   `POST ?off=1` 30 秒后关闭射频（可撤销），`?cancel=1` 撤销，
 ///   `?save=1&bootOn=&sleepEn=&sleepMin=` 保存自动电源策略。
 struct WifiRelayPowerSections: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     @State private var relaySSID = ""
     @State private var relayPassword = ""

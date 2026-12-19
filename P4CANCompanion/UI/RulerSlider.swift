@@ -25,6 +25,8 @@ struct RulerSlider: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: Int?
+    @State private var legacyDrag: CGFloat = 0
+    @State private var legacyDragStart: CGFloat?
 
     /// 刻度间距随动态字体放大：辅助功能字号下数字会变宽，
     /// 维持 14pt 会让「50 / 100 / 150」挤成一串。
@@ -76,17 +78,17 @@ struct RulerSlider: View {
             }
         }
         .onAppear { position = clampedValue }
-        .onChange(of: position) { _, newValue in
+        .onChange(of: position) { newValue in
             guard let newValue, newValue != clampedValue else { return }
             value = min(max(newValue, range.lowerBound), range.upperBound)
         }
-        .onChange(of: value) { _, newValue in
+        .onChange(of: value) { newValue in
             // 外部（设备回读 / 撤销）改变数值时，把刻度尺同步过去。
             let target = min(max(newValue, range.lowerBound), range.upperBound)
             guard position != target else { return }
             withAnimation(snapAnimation) { position = target }
         }
-        .sensoryFeedback(.selection, trigger: clampedValue)
+        .p4SensoryFeedback(.selection, trigger: clampedValue)
     }
 
     // MARK: - 数值标题
@@ -105,7 +107,7 @@ struct RulerSlider: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .contentTransition(.numericText(value: Double(clampedValue)))
+                .contentTransition(.numericText())
             Text(unit)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -118,26 +120,77 @@ struct RulerSlider: View {
 
     private var ruler: some View {
         GeometryReader { proxy in
-            // 让首尾刻度也能停在正中：左右各留半个容器宽的边距。
-            let inset = max(proxy.size.width / 2 - tickWidth / 2, 0)
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(values, id: \.self) { item in
-                        tick(item)
-                            .id(item)
-                    }
-                }
-                .scrollTargetLayout()
+            if #available(iOS 17.0, *) {
+                ruler17(width: proxy.size.width)
+            } else {
+                ruler16(width: proxy.size.width)
             }
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, inset, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $position, anchor: .center)
-            // 滚动边缘渐隐：提示还能继续拖，代替给整块加盒子。
-            .mask(edgeFade)
-            .overlay(alignment: .center) { centerMarker }
         }
         .frame(height: rulerHeight)
+    }
+
+    /// iOS 17+：系统滚动吸附 + scrollPosition。
+    private func ruler17(width: CGFloat) -> some View {
+        // 让首尾刻度也能停在正中：左右各留半个容器宽的边距。
+        let inset = max(width / 2 - tickWidth / 2, 0)
+        return ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(values, id: \.self) { item in
+                    tick(item)
+                        .id(item)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .p4ContentMargins(.horizontal, inset)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $position, anchor: .center)
+        // 滚动边缘渐隐：提示还能继续拖，代替给整块加盒子。
+        .mask(edgeFade)
+        .overlay(alignment: .center) { centerMarker }
+    }
+
+    /// iOS 16 没有 scrollTargetBehavior / scrollPosition：自绘跟手拖动的刻度带，
+    /// 拖动时按步进实时更新，松手后吸附到最近刻度；点刻度仍走 setValue。
+    private func ruler16(width: CGFloat) -> some View {
+        let inset = max(width / 2 - tickWidth / 2, 0)
+        let index = (clampedValue - range.lowerBound) / step
+        let x = inset - CGFloat(index) * tickWidth + legacyDrag
+        let trackWidth = inset * 2 + CGFloat(values.count) * tickWidth
+        return HStack(spacing: 0) {
+            ForEach(values, id: \.self) { item in
+                tick(item)
+            }
+        }
+        .frame(width: trackWidth, alignment: .leading)
+        .offset(x: x)
+        .frame(width: width, alignment: .leading)
+        .contentShape(Rectangle())
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 4)
+                .onChanged { gesture in
+                    if legacyDragStart == nil {
+                        legacyDragStart = CGFloat(index) * tickWidth
+                    }
+                    legacyDrag = gesture.translation.width
+                    let raw = (legacyDragStart ?? 0) - legacyDrag
+                    let candidate = Int((raw / tickWidth).rounded()) * step + range.lowerBound
+                    let clamped = min(max(candidate, range.lowerBound), range.upperBound)
+                    if clamped != clampedValue {
+                        position = clamped
+                        value = clamped
+                    }
+                }
+                .onEnded { _ in
+                    let target = clampedValue
+                    withAnimation(snapAnimation) { legacyDrag = 0 }
+                    legacyDragStart = nil
+                    position = target
+                }
+        )
+        .mask(edgeFade)
+        .overlay(alignment: .center) { centerMarker }
     }
 
     /// 左右各 20pt 的渐隐，只在内容与浮层交界处出现。

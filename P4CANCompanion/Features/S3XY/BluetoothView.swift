@@ -9,7 +9,7 @@ import SwiftUI
 /// - 扫描结果来自 stats 的 `scanResults[]`（含 registered 标记）；
 /// - 蓝牙总开关为独立端点。
 struct BluetoothView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var renaming: S3XYDevice?
@@ -115,7 +115,7 @@ struct BluetoothView: View {
             }
             .listStyle(.insetGrouped)
             .p4ListStyle()
-            .contentMargins(.top, Theme.spacing(0.5), for: .scrollContent)
+            .p4ContentMargins(.top, Theme.spacing(0.5))
             .p4RootPage(L10n.t("蓝牙", "Bluetooth"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { globalMenu }

@@ -11,7 +11,7 @@ struct P4RootPage: ViewModifier {
     func body(content: Content) -> some View {
         content
             .navigationTitle(title)
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .p4CompactLargeTitle()
             .background(Color.p4Background.ignoresSafeArea())
             .overlay(alignment: .bottom) { ToastOverlay() }
     }

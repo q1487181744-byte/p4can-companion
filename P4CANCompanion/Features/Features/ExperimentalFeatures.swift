@@ -22,7 +22,7 @@ private func expInt(_ value: P4JSON?) -> Int { Int(value?.intValue ?? 0) }
 // MARK: - 开门自动双闪
 
 struct DoorHazardView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var s: [String: P4JSON] { environment.endpointValue(P4Route.doorHazardStats)?.objectValue ?? [:] }
@@ -89,7 +89,7 @@ struct DoorHazardView: View {
 // MARK: - 分座位安全带提醒
 
 struct BeltMuteView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var s: [String: P4JSON] { environment.endpointValue(P4Route.beltMuteStats)?.objectValue ?? [:] }
@@ -133,7 +133,7 @@ struct BeltMuteView: View {
 // MARK: - FSD 界面 / 权益等级
 
 struct FsdHideView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var s: [String: P4JSON] { environment.endpointValue(P4Route.fsdHideStats)?.objectValue ?? [:] }
@@ -183,7 +183,7 @@ struct FsdHideView: View {
 // MARK: - 方向盘加热
 
 struct WheelHeatView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
 
     private var s: [String: P4JSON] { environment.endpointValue(P4Route.wheelHeatStats)?.objectValue ?? [:] }
@@ -243,7 +243,7 @@ struct WheelHeatView: View {
 // MARK: - 实验功能入口
 
 struct ExperimentalFeaturesView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var busy = false
     @State private var loaded = false
 
@@ -341,7 +341,7 @@ private extension View {
 }
 
 private struct ExpPage: ViewModifier {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     let title: String
     let path: String
 

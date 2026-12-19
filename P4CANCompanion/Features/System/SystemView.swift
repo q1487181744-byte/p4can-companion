@@ -7,7 +7,7 @@ import UIKit
 /// 重启与重置 → 维护（Service Mode）→ 封禁车辆 → App → 数据浏览 → 日志导出 → 快捷指令 → 关于。
 /// 功能开关统一放在「功能」页。
 struct SystemView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     @State private var destructiveAction: ResetAction?
     @State private var dangerToggle: DangerToggle?
@@ -34,7 +34,7 @@ struct SystemView: View {
                 }
                 .listStyle(.insetGrouped)
                 .p4ListStyle()
-                .contentMargins(.top, Theme.spacing(0.5), for: .scrollContent)
+                .p4ContentMargins(.top, Theme.spacing(0.5))
                 .p4RootPage(L10n.t("系统", "Settings"))
                 .onAppear { AppEnvironmentActions.shared.environment = environment }
                 .task {
@@ -205,7 +205,7 @@ final class AppEnvironmentActions {
 // MARK: - 车型卡片
 
 private struct ProfileSection: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var showsChange = false
 
     private var profile: [String: P4JSON] { environment.profileStatus?.objectValue ?? [:] }
@@ -308,7 +308,7 @@ private struct ProfileSection: View {
             .sheet(isPresented: $showsChange) {
                 NavigationStack {
                     VehicleProfileChangeView()
-                        .environment(environment)
+                        .environmentObject(environment)
                 }
             }
             .task {
@@ -347,7 +347,7 @@ private struct ProfileSection: View {
 // MARK: - 系统
 
 private struct SystemSection: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @Binding var destructiveAction: SystemView.ResetAction?
 
     private var firmware: String {
@@ -616,7 +616,7 @@ private struct SystemSection: View {
 // MARK: - 封禁车辆（危险）
 
 private struct BannedSection: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @Binding var pending: SystemView.DangerToggle?
 
     private var banned: Bool { environment.featuresStatus?["banned"]?.boolValue ?? false }
@@ -716,7 +716,7 @@ private struct BannedSection: View {
 // MARK: - App 自身设置
 
 private struct AppSection: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var hostField = ""
     @State private var showsGuide = false
 
@@ -821,7 +821,7 @@ private struct AppSection: View {
 // MARK: - 数据浏览
 
 private struct DataBrowseSection: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         Section {
@@ -856,7 +856,7 @@ private struct DataBrowseSection: View {
 // MARK: - 日志导出
 
 private struct LogsSection: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var exportingLog: P4LogFile?
     @State private var exportingBundle = false
     @State private var exportedURL: URL?
@@ -1001,7 +1001,7 @@ private struct ShortcutsSection: View {
 }
 
 private struct AboutSection: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var copied = false
 
     var body: some View {
@@ -1038,7 +1038,7 @@ private struct AboutSection: View {
 
 /// 每秒刷新一次：系统里的活动状态、累计推送次数、上次推送距今多久、后台保活是否在跑。
 private struct LiveActivityDiagnosticsRow: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in

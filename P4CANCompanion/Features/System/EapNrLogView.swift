@@ -5,7 +5,7 @@ import SwiftUI
 /// `GET /api/eap-nr/stats` → `{nowMs, eapNr:{…}, logCap, log:[[ms, code, a, b, c], …]}`，最新在前，最多 64 条。
 /// 事件码与固件 feifan_eap_norestart.h / 内嵌网页同步，这里只做翻译。
 struct EapNrLogView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     private var root: [String: P4JSON] { environment.endpointValue(P4Route.eapNrStats)?.objectValue ?? [:] }
     private var o: [String: P4JSON] { root["eapNr"]?.objectValue ?? [:] }

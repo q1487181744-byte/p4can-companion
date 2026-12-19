@@ -144,8 +144,8 @@ public struct ElasticButton: ButtonStyle {
         let base: CGFloat = pressed && !reduceMotion ? (deep ? squash - 0.03 : squash) : 1
         let pull = reduceMotion || !pressed ? .zero : banded(translation)
         surface(configuration.label, pressed: pressed)
-            .contentShape(.rect)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .contentShape(Rectangle())
+            .p4OnSizeChange { size = $0 }
             .opacity(isEnabled ? (reduceMotion && pressed && style.fill == nil ? 0.75 : 1) : (style.fill == nil ? 0.45 : 1))
             .scaleEffect(base, anchor: anchor)
             // Stretched along the pull and thinned across it, keeping its area, so it reads as pulled rather than moved.
@@ -155,7 +155,7 @@ public struct ElasticButton: ButtonStyle {
             // The deepen is still part of the press, so it never bounces under the finger: unhurried, with no overshoot.
             .animation(motion.value, value: deep)
             .simultaneousGesture(tracker, including: tracksDrag ? .all : .none)
-            .onChange(of: configuration.isPressed) { _, isPressed in
+            .onChange(of: configuration.isPressed) { isPressed in
                 down = isPressed
                 holdTask?.cancel()
                 if isPressed {
@@ -178,9 +178,9 @@ public struct ElasticButton: ButtonStyle {
                     deep = false
                 }
             }
-            .sensoryFeedback(.impact(flexibility: .solid, intensity: 0.7), trigger: pressTicks) { _, _ in haptics && isEnabled }
-            .sensoryFeedback(.impact(flexibility: .soft), trigger: deepTicks) { _, _ in haptics && isEnabled }
-            .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: cancelTicks) { _, _ in haptics && isEnabled }
+            .p4SensoryFeedback(.solid(intensity: 0.7), trigger: pressTicks) { _, _ in haptics && isEnabled }
+            .p4SensoryFeedback(.soft, trigger: deepTicks) { _, _ in haptics && isEnabled }
+            .p4SensoryFeedback(.soft, trigger: cancelTicks) { _, _ in haptics && isEnabled }
     }
 
     /// Draws the optional liquid glass surface: tinted with the fill (clear for `.clear` and while disabled), ink, a
@@ -372,7 +372,7 @@ private struct PieceMotion {
     /// For content replaced inside a container that stays put (a label, a glyph, a count): the old content
     /// blurs out as the new one sharpens in. A fade under Reduce Motion.
     @MainActor var swap: AnyTransition {
-        reduceMotion ? .opacity : AnyTransition(.blurReplace)
+        reduceMotion ? .opacity : .p4BlurReplace()
     }
 }
 

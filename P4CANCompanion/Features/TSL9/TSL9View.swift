@@ -5,7 +5,7 @@ import SwiftUI
 /// 协议是社区逆向整理的，不是官方文档；这里只做读取，不做车控写入。
 /// 模拟器没有蓝牙，用「虚拟设备」看界面。
 struct TSL9View: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     @State private var password = ""
     @State private var showPassword = false

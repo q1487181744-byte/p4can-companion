@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 连接密码登录：板子设了密码、钥匙串里的 token / 密码又续不上会话时弹出。
 struct AccessLoginSheet: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @Environment(\.dismiss) private var dismiss
     @State private var password = ""
     @State private var remember = true
@@ -67,17 +67,20 @@ struct AccessLoginSheet: View {
 extension View {
     /// 挂在一个常驻页面上：`needsAccessLogin` 置位时弹登录。全 App 只挂一处，避免重复弹窗。
     func p4AccessGate(_ environment: AppEnvironment) -> some View {
-        @Bindable var env = environment
-        return sheet(isPresented: $env.needsAccessLogin) {
+        // iOS 16 没有 @Bindable：直接构造 Binding，外层页面通过 @EnvironmentObject 订阅变化。
+        sheet(isPresented: Binding(
+            get: { environment.needsAccessLogin },
+            set: { environment.needsAccessLogin = $0 }
+        )) {
             AccessLoginSheet()
-                .environment(environment)
+                .environmentObject(environment)
         }
     }
 }
 
 /// 系统页：连接密码设置。
 struct AccessSettingsView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var current = ""
     @State private var newPassword = ""
     @State private var confirm = ""

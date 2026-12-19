@@ -45,7 +45,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
 /// 系统 → App 图标：选择主屏幕图标。
 struct AppIconView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var selected = AppIconChoice.current
     @State private var isChanging = false
 

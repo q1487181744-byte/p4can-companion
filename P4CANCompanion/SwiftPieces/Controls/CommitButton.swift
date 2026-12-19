@@ -23,6 +23,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Combine
 import SwiftUI
 
 /// Liquid glass async action button whose whole lifecycle is one bound `phase`.
@@ -120,7 +121,7 @@ public struct CommitButton: View {
     @State private var unfelt: Outcome?
     @State private var flow: Task<Void, Never>?
     /// The bubble at the capsule's end: out while the work runs, while the outcome lands and as the retry.
-    @State private var buds = PieceBuds()
+    @StateObject private var buds = PieceBuds()
 
     private let title: String
     private let tint: Color?
@@ -219,16 +220,16 @@ public struct CommitButton: View {
         .fontWeight(.semibold)
         .disabled(working || phase == .success || phase == .disabled)
         .pieceShake(trigger: shakes, distance: 10)
-        .sensoryFeedback(.impact(flexibility: .soft), trigger: pressTicks)
-        .sensoryFeedback(.success, trigger: successTicks)
-        .sensoryFeedback(.error, trigger: errorTicks)
+        .p4SensoryFeedback(.soft, trigger: pressTicks)
+        .p4SensoryFeedback(.success, trigger: successTicks)
+        .p4SensoryFeedback(.error, trigger: errorTicks)
         .onAppear {
             if phase == .loading, !spinning { spin() }
             if case .error(let message) = phase { showing = .message(message) }
             buds.place(bubbleWanted ? ["end"] : [])
         }
-        .onChange(of: phase) { _, new in respond(to: new) }
-        .onChange(of: bubbleWanted) { _, wanted in
+        .onChange(of: phase) { new in respond(to: new) }
+        .onChange(of: bubbleWanted) { wanted in
             Task {
                 if wanted {
                     await buds.bloom(["end"], reduceMotion: reduceMotion)
@@ -614,7 +615,7 @@ private struct PieceMotion {
     /// For content replaced inside a container that stays put (a label, a glyph, a count): the old content
     /// blurs out as the new one sharpens in. A fade under Reduce Motion.
     @MainActor var swap: AnyTransition {
-        reduceMotion ? .opacity : AnyTransition(.blurReplace)
+        reduceMotion ? .opacity : .p4BlurReplace()
     }
 }
 
@@ -674,14 +675,14 @@ private struct PiecePress: ViewModifier {
         let motion = PieceMotion(reduceMotion: reduceMotion)
         let scale = pressed && !reduceMotion ? PieceMotion.pressScale(for: size, depth: depth) : 1
         content
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .p4OnSizeChange { size = $0 }
             .brightness(pressed && reduceMotion ? (colorScheme == .dark ? 0.1 : -0.08) : 0)
             .scaleEffect(scale, anchor: anchor)
             .animation(pressed ? motion.press : motion.release, value: pressed)
-            .onChange(of: pressed) { _, isPressed in
+            .onChange(of: pressed) { isPressed in
                 if isPressed { anchor = PieceMotion.pressAnchor(touch: touch, in: size) }
             }
-            .onChange(of: touch) { _, touch in
+            .onChange(of: touch) { touch in
                 if pressed, let touch { anchor = PieceMotion.pressAnchor(touch: touch, in: size) }
             }
     }
@@ -700,17 +701,43 @@ private struct PiecePop: ViewModifier {
     let trigger: AnyHashable
     var amount: CGFloat = 0.08
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var fallbackScale: CGFloat = 1
+    @State private var fallbackTask: Task<Void, Never>?
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         let amount = reduceMotion ? 0 : amount
-        content.keyframeAnimator(initialValue: CGFloat(1), trigger: trigger) { view, scale in
-            view.scaleEffect(scale)
-        } keyframes: { _ in
-            KeyframeTrack {
-                CubicKeyframe(1 - amount * 0.4, duration: 0.08)
-                SpringKeyframe(1 + amount, duration: 0.14, spring: Spring(duration: 0.18, bounce: 0))
-                SpringKeyframe(1, duration: 0.42, spring: PieceMotion.expressive)
+        if #available(iOS 17.0, *) {
+            content.keyframeAnimator(initialValue: CGFloat(1), trigger: trigger) { view, scale in
+                view.scaleEffect(scale)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(1 - amount * 0.4, duration: 0.08)
+                    SpringKeyframe(1 + amount, duration: 0.14, spring: Spring(duration: 0.18, bounce: 0))
+                    SpringKeyframe(1, duration: 0.42, spring: PieceMotion.expressive)
+                }
             }
+        } else {
+            // iOS 16 没有 keyframeAnimator：用三段动画近似「先缩、再鼓、再回」。
+            content
+                .scaleEffect(fallbackScale)
+                .onChange(of: trigger) { _ in playFallback(amount: amount) }
+                .onDisappear { fallbackTask?.cancel() }
+        }
+    }
+
+    @MainActor
+    private func playFallback(amount: CGFloat) {
+        fallbackTask?.cancel()
+        guard amount > 0 else { return }
+        fallbackTask = Task { @MainActor in
+            withAnimation(.easeOut(duration: 0.08)) { fallbackScale = 1 - amount * 0.4 }
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(response: 0.18, dampingFraction: 1.0)) { fallbackScale = 1 + amount }
+            try? await Task.sleep(for: .milliseconds(140))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(response: 0.48, dampingFraction: 0.6)) { fallbackScale = 1 }
         }
     }
 }
@@ -728,19 +755,47 @@ private struct PieceShake: ViewModifier {
     let trigger: AnyHashable
     var distance: CGFloat = 8
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var fallbackX: CGFloat = 0
+    @State private var fallbackTask: Task<Void, Never>?
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         let distance = reduceMotion ? 0 : distance
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
-        } keyframes: { _ in
-            KeyframeTrack {
-                CubicKeyframe(-distance, duration: 0.06)
-                CubicKeyframe(distance * 0.75, duration: 0.07)
-                CubicKeyframe(-distance * 0.5, duration: 0.07)
-                CubicKeyframe(distance * 0.25, duration: 0.06)
-                SpringKeyframe(0, duration: 0.12, spring: Spring(duration: 0.18, bounce: 0))
+        if #available(iOS 17.0, *) {
+            content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+                view.offset(x: x)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(-distance, duration: 0.06)
+                    CubicKeyframe(distance * 0.75, duration: 0.07)
+                    CubicKeyframe(-distance * 0.5, duration: 0.07)
+                    CubicKeyframe(distance * 0.25, duration: 0.06)
+                    SpringKeyframe(0, duration: 0.12, spring: Spring(duration: 0.18, bounce: 0))
+                }
             }
+        } else {
+            // iOS 16 回退：按同样的节奏逐段加减偏移，最后弹回 0。
+            content
+                .offset(x: fallbackX)
+                .onChange(of: trigger) { _ in playFallback(distance: distance) }
+                .onDisappear { fallbackTask?.cancel() }
+        }
+    }
+
+    @MainActor
+    private func playFallback(distance: CGFloat) {
+        fallbackTask?.cancel()
+        guard distance > 0 else { return }
+        fallbackTask = Task { @MainActor in
+            let steps: [(CGFloat, Int)] = [
+                (-distance, 60), (distance * 0.75, 70), (-distance * 0.5, 70), (distance * 0.25, 60),
+            ]
+            for (x, ms) in steps {
+                withAnimation(.easeInOut(duration: Double(ms) / 1000)) { fallbackX = x }
+                try? await Task.sleep(for: .milliseconds(ms))
+                guard !Task.isCancelled else { return }
+            }
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.7)) { fallbackX = 0 }
         }
     }
 }
@@ -958,13 +1013,13 @@ private extension View {
 
 /// Which bubbles exist and which are out. A bubble is added home with no animation, sent out on the next frame,
 /// and called home before it is removed, so it always melts in rather than fading. Keep one in `@State`.
-@MainActor @Observable
-private final class PieceBuds {
-    private(set) var present: [String] = []
-    private(set) var out: Set<String> = []
+@MainActor
+private final class PieceBuds: ObservableObject {
+    @Published private(set) var present: [String] = []
+    @Published private(set) var out: Set<String> = []
     /// The latest call for each bubble. A bloom or gather that has been overtaken (a bubble sent home while it was
     /// still waiting to go out, or called out again while melting) leaves that bubble alone.
-    @ObservationIgnored private var turn: [String: Int] = [:]
+    private var turn: [String: Int] = [:]
 
     func contains(_ id: String) -> Bool { present.contains(id) }
     func isOut(_ id: String) -> Bool { out.contains(id) }
@@ -1077,7 +1132,7 @@ private struct PieceMorphText: View {
 
     private func transition(_ i: Int, scale: CGFloat) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
-        return AnyTransition(.blurReplace(.downUp)).combined(with: .scale(scale: scale, anchor: .bottom))
+        return AnyTransition.p4BlurReplace(downUp: true).combined(with: .scale(scale: scale, anchor: .bottom))
             .animation(.spring(duration: 0.42, bounce: 0.3).delay(Double(i) * 0.022))
     }
 

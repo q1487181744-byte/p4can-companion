@@ -6,7 +6,7 @@ import SwiftUI
 /// 顺序左前 / 右前 / 左后 / 右后；固件只读解码 CAN B 上的 0x31F / 0x219。
 /// 旧固件这个接口固定回 503（gauge-decode-pending），状态页就不显示这张卡。
 struct TPMSCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     private var gauge: [String: P4JSON] { environment.endpointValue(P4Route.feifanGauge)?.objectValue ?? [:] }
     private var wheels: [[String: P4JSON]] { gauge["tpms"]?.arrayValue?.map { $0.objectValue ?? [:] } ?? [] }
