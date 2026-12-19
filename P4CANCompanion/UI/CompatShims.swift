@@ -119,7 +119,7 @@ extension View {
     @ViewBuilder
     func p4OnSizeChange(_ action: @escaping (CGSize) -> Void) -> some View {
         if #available(iOS 17.0, *) {
-            onGeometryChange(for: CGSize.self) { $0.size } action: action
+            onGeometryChange(for: CGSize.self, of: { $0.size }, action: action)
         } else {
             background(
                 GeometryReader { proxy in
