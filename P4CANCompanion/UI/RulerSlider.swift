@@ -130,6 +130,7 @@ struct RulerSlider: View {
     }
 
     /// iOS 17+：系统滚动吸附 + scrollPosition。
+    @available(iOS 17.0, *)
     private func ruler17(width: CGFloat) -> some View {
         // 让首尾刻度也能停在正中：左右各留半个容器宽的边距。
         let inset = max(width / 2 - tickWidth / 2, 0)
