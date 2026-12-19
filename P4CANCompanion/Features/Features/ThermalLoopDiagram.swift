@@ -337,7 +337,7 @@ struct ThermalLoopDiagram: View, Equatable {
             parts.reduce(Text(verbatim: "")) { result, part in
                 result + Text(verbatim: part.value)
                     .font(.system(size: size, weight: part.weight))
-                    .foregroundStyle(color ?? part.color)
+                    .foregroundColor(color ?? part.color)
             }
         }
         let point = CGPoint(x: x, y: y - size * 0.36)
