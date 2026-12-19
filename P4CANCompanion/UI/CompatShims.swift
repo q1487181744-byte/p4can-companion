@@ -161,3 +161,35 @@ extension View {
         }
     }
 }
+
+
+// MARK: - iOS 17 Spring(duration:bounce:) 的 iOS 16 等价实现
+
+/// iOS 17 的 `Spring(duration:bounce:)` 在 iOS 16 不可用；这里用 `response` / `dampingFraction` 表达同一组参数。
+struct P4SpringSpec {
+    var duration: Double
+    var bounce: Double
+}
+
+extension Animation {
+    static func p4Spring(duration: Double, bounce: Double) -> Animation {
+        let damping = max(0.05, min(1.0, 1.0 - bounce))
+        return .spring(response: max(0.05, duration), dampingFraction: damping, blendDuration: 0)
+    }
+
+    static func p4Spring(_ spec: P4SpringSpec) -> Animation {
+        p4Spring(duration: spec.duration, bounce: spec.bounce)
+    }
+
+    /// 带初速度的弹簧（对应 iOS 17 的 interpolatingSpring(Spring, initialVelocity:)）。
+    static func p4Spring(_ spec: P4SpringSpec, initialVelocity: Double) -> Animation {
+        let omega = 2 * Double.pi / max(0.05, spec.duration)
+        let dampingRatio = max(0.05, min(1.0, 1.0 - spec.bounce))
+        return .interpolatingSpring(
+            mass: 1,
+            stiffness: omega * omega,
+            damping: 2 * dampingRatio * omega,
+            initialVelocity: initialVelocity
+        )
+    }
+}

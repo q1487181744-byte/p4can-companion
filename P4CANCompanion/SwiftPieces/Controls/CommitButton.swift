@@ -564,45 +564,45 @@ private struct PieceMotion {
 
     // Tiers. Overshoot and settle times are measured from rest with SwiftUI's Spring.
     /// No overshoot, 90% in about 90ms. A press arriving under the finger.
-    static var tight: Spring { Spring(duration: 0.14, bounce: 0) }
+    static var tight: P4SpringSpec { P4SpringSpec(duration: 0.14, bounce: 0) }
     /// About 2.8% overshoot, 90% in about 140ms. Snapping to a detent, page or segment.
-    static var responsive: Spring { Spring(duration: 0.32, bounce: 0.25) }
+    static var responsive: P4SpringSpec { P4SpringSpec(duration: 0.32, bounce: 0.25) }
     /// About 8.4% overshoot. Visible give: a release, a return from past an edge, a drag settling home.
-    static var elastic: Spring { Spring(duration: 0.42, bounce: 0.38) }
+    static var elastic: P4SpringSpec { P4SpringSpec(duration: 0.42, bounce: 0.38) }
     /// About 15% overshoot. A resolved action landing. At most once per interaction.
-    static var expressive: Spring { Spring(duration: 0.48, bounce: 0.48) }
+    static var expressive: P4SpringSpec { P4SpringSpec(duration: 0.48, bounce: 0.48) }
     /// About 1.5% overshoot, unhurried. Opening large surfaces and ambient change.
-    static var calm: Spring { Spring(duration: 0.5, bounce: 0.2) }
+    static var calm: P4SpringSpec { P4SpringSpec(duration: 0.5, bounce: 0.2) }
 
     /// Reduce Motion: settles become this short spring with no overshoot.
-    private static var still: Animation { .spring(duration: 0.25, bounce: 0) }
+    private static var still: Animation { .p4Spring(duration: 0.25, bounce: 0) }
 
     // Roles.
     /// Touch-down. Starts on the same frame and never bounces under the finger.
-    var press: Animation { .spring(Self.tight) }
+    var press: Animation { .p4Spring(Self.tight) }
     /// The finger lifts off a pressed surface, which springs back through rest.
-    var release: Animation { reduceMotion ? Self.still : .spring(Self.elastic) }
+    var release: Animation { reduceMotion ? Self.still : .p4Spring(Self.elastic) }
     /// A dragged thing comes to rest. With a gesture's velocity, use `settle(velocity:from:to:)` instead.
-    var settle: Animation { reduceMotion ? Self.still : .spring(Self.elastic) }
+    var settle: Animation { reduceMotion ? Self.still : .p4Spring(Self.elastic) }
     /// Lands on a detent, page or segment.
-    var snap: Animation { reduceMotion ? Self.still : .spring(Self.responsive) }
+    var snap: Animation { reduceMotion ? Self.still : .p4Spring(Self.responsive) }
     /// A number, a chart value or anything else people read moves to its new value. Never overshoots, so it
     /// never shows a value that isn't true.
-    var value: Animation { reduceMotion ? Self.still : .spring(duration: 0.35, bounce: 0) }
+    var value: Animation { reduceMotion ? Self.still : .p4Spring(duration: 0.35, bounce: 0) }
     /// Comes back from past a limit: a pull beyond the edge, a value pushed against its bound.
-    var rebound: Animation { reduceMotion ? Self.still : .spring(Self.elastic) }
+    var rebound: Animation { reduceMotion ? Self.still : .p4Spring(Self.elastic) }
     /// A shape or container changes size, corner radius or form, with a little give at the end.
-    var morph: Animation { reduceMotion ? Self.still : .spring(duration: 0.4, bounce: 0.2) }
+    var morph: Animation { reduceMotion ? Self.still : .p4Spring(duration: 0.4, bounce: 0.2) }
     /// Something appears, opens or expands. Opening is a little slower than closing.
-    var reveal: Animation { reduceMotion ? .easeOut(duration: 0.2) : .spring(Self.calm) }
+    var reveal: Animation { reduceMotion ? .easeOut(duration: 0.2) : .p4Spring(Self.calm) }
     /// Something leaves, closes or collapses. Quick and firm, out of the way.
-    var dismiss: Animation { reduceMotion ? .easeIn(duration: 0.18) : .spring(duration: 0.3, bounce: 0.08) }
+    var dismiss: Animation { reduceMotion ? .easeIn(duration: 0.18) : .p4Spring(duration: 0.3, bounce: 0.08) }
     /// A resolved action lands: a check, a sent state, a reaction.
-    var success: Animation { reduceMotion ? .easeOut(duration: 0.24) : .spring(Self.expressive) }
+    var success: Animation { reduceMotion ? .easeOut(duration: 0.24) : .p4Spring(Self.expressive) }
     /// A refused action. Firm, no wobble; `pieceShake` adds the movement.
-    var error: Animation { reduceMotion ? .easeOut(duration: 0.2) : .spring(Self.responsive) }
+    var error: Animation { reduceMotion ? .easeOut(duration: 0.2) : .p4Spring(Self.responsive) }
     /// Slow ambient change. Loops themselves stop under Reduce Motion: check `allowsAmbient`.
-    var ambient: Animation { reduceMotion ? .easeInOut(duration: 0.3) : .spring(Self.calm) }
+    var ambient: Animation { reduceMotion ? .easeInOut(duration: 0.3) : .p4Spring(Self.calm) }
 
     /// Loops, drifts, idle breathing and parallax run only when this is true.
     var allowsAmbient: Bool { !reduceMotion }
@@ -632,15 +632,15 @@ extension PieceMotion {
 
     /// A settle that leaves at the finger's speed (pt/s). One per axis, each on its own `.offset(x:)` / `.offset(y:)`:
     /// a spring takes one velocity. SwiftUI's own velocity carry-over is unreliable; this always carries it.
-    func settle(velocity: CGFloat, from current: CGFloat, to target: CGFloat, spring: Spring = PieceMotion.elastic) -> Animation {
-        let spring = reduceMotion ? Spring(duration: 0.25, bounce: 0) : spring
+    func settle(velocity: CGFloat, from current: CGFloat, to target: CGFloat, spring: P4SpringSpec = PieceMotion.elastic) -> Animation {
+        let spring = reduceMotion ? P4SpringSpec(duration: 0.25, bounce: 0) : spring
         let distance = target - current
-        guard abs(distance) >= 1 else { return .spring(spring) }
+        guard abs(distance) >= 1 else { return .p4Spring(spring) }
         // In whole distances per second, capped near the spring's frequency: a hard flick adds give, not a slingshot.
         // At exactly the frequency a critically damped spring cannot pass its target, so Reduce Motion stops there.
         let cap = 2 * Double.pi / spring.duration * (reduceMotion ? 1 : 1.5)
         let relative = min(max(Double(velocity / distance), -cap), cap)
-        return .interpolatingSpring(spring, initialVelocity: relative)
+        return .p4Spring(spring, initialVelocity: relative)
     }
 }
 
@@ -714,7 +714,7 @@ private struct PiecePop: ViewModifier {
                 KeyframeTrack {
                     CubicKeyframe(1 - amount * 0.4, duration: 0.08)
                     SpringKeyframe(1 + amount, duration: 0.14, spring: Spring(duration: 0.18, bounce: 0))
-                    SpringKeyframe(1, duration: 0.42, spring: PieceMotion.expressive)
+                    SpringKeyframe(1, duration: 0.42, spring: Spring(duration: 0.48, bounce: 0.48))
                 }
             }
         } else {
@@ -835,12 +835,12 @@ private enum PieceLiquid {
 
     /// A bubble leaving its parent: slow enough that the neck's stretch and snap read.
     static func split(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.62, bounce: 0.22)
+        reduceMotion ? .easeOut(duration: 0.2) : .p4Spring(duration: 0.62, bounce: 0.22)
     }
 
     /// A bubble going home. No bounce: a bounce would carry it out through the far side of its parent.
     static func home(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeIn(duration: 0.18) : .spring(duration: 0.5, bounce: 0)
+        reduceMotion ? .easeIn(duration: 0.18) : .p4Spring(duration: 0.5, bounce: 0)
     }
 }
 
@@ -1133,7 +1133,7 @@ private struct PieceMorphText: View {
     private func transition(_ i: Int, scale: CGFloat) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
         return AnyTransition.p4BlurReplace(downUp: true).combined(with: .scale(scale: scale, anchor: .bottom))
-            .animation(.spring(duration: 0.42, bounce: 0.3).delay(Double(i) * 0.022))
+            .animation(.p4Spring(duration: 0.42, bounce: 0.3).delay(Double(i) * 0.022))
     }
 
     /// Whether `text` can be cut into letters that each read left to right on their own: no right-to-left script, no
